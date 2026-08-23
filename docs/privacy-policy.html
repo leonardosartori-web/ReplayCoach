@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Informativa sulla privacy di ReplayCoach">
+  <title>Privacy Policy — ReplayCoach</title>
+  <style>
+    :root { color-scheme: dark; --bg: #09090b; --surface: #18181b; --text: #fafafa; --muted: #a1a1aa; --kinetic: #facc15; --ignite: #ef4444; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    main { width: min(760px, calc(100% - 32px)); margin: 0 auto; padding: 56px 0 80px; }
+    .brand { color: var(--kinetic); font-weight: 800; letter-spacing: .08em; font-size: .8rem; }
+    h1 { font-size: clamp(2rem, 7vw, 3.5rem); line-height: 1.05; margin: 12px 0; letter-spacing: -.04em; }
+    h2 { margin: 48px 0 12px; font-size: 1.25rem; }
+    p, li { color: var(--muted); }
+    strong { color: var(--text); }
+    .meta, .summary { border: 1px solid #3f3f46; border-radius: 16px; padding: 18px 20px; background: var(--surface); }
+    .summary { border-color: #6b5a12; }
+    a { color: var(--kinetic); }
+    footer { margin-top: 56px; color: var(--muted); font-size: .875rem; }
+    code { color: var(--kinetic); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">REPLAYCOACH</div>
+    <h1>Informativa sulla privacy</h1>
+    <div class="meta">
+      <strong>Ultimo aggiornamento:</strong> 23 agosto 2026<br>
+      <strong>Versione dell'app:</strong> 1.0.0<br>
+      <strong>Titolare:</strong> {{DEVELOPER_NAME}}<br>
+      <strong>Contatto privacy:</strong> <a href="mailto:{{PRIVACY_EMAIL}}">{{PRIVACY_EMAIL}}</a>
+    </div>
+
+    <h2>In breve</h2>
+    <div class="summary">ReplayCoach elabora video sul tuo dispositivo per registrare e rivedere un gesto. Non richiede account, non include pubblicità, analytics o crash reporting e non invia video a server dello sviluppatore.</div>
+
+    <h2>Fotocamera e video</h2>
+    <p>Quando concedi il permesso e avvii una sessione, ReplayCoach usa la fotocamera solo per preview, registrazione e replay. I fotogrammi sono elaborati localmente. Il buffer temporaneo del replay viene eliminato al termine della sessione o quando il replay viene scartato.</p>
+    <p>L'app non registra audio, non carica immagini o video e non condivide automaticamente tali dati con lo sviluppatore o con terze parti.</p>
+
+    <h2>Replay salvati e condivisione</h2>
+    <p>Un MP4 viene creato soltanto quando selezioni esplicitamente <strong>Salva replay</strong>. Su Android 10 e versioni successive viene salvato in <code>Movies/ReplayCoach</code>; su Android 8 e 9 resta nello spazio specifico dell'app.</p>
+    <p>Se scegli <strong>Condividi</strong>, il file viene inviato esclusivamente all'app o al servizio selezionato da te tramite il pannello Android. Il destinatario tratta il file secondo la propria informativa privacy.</p>
+
+    <h2>Preferenze locali</h2>
+    <p>L'app conserva localmente solo durata selezionata, conferma dell'avviso privacy e riferimento all'ultimo replay salvato. Queste informazioni non vengono inviate allo sviluppatore.</p>
+
+    <h2>Nessuna raccolta o vendita</h2>
+    <p>ReplayCoach 1.0 non crea profili utente, non raccoglie dati personali sui propri server, non vende o comunica dati a terzi e non richiede il permesso Internet. Non usa SDK pubblicitari, di analytics o di crash reporting.</p>
+
+    <h2>Conservazione e sicurezza</h2>
+    <p>Il video temporaneo resta solo per la durata della sessione. I replay salvati rimangono sul dispositivo finché non li elimini, finché il sistema non li rimuove o, per lo spazio specifico dell'app, finché non disinstalli l'app o ne cancelli i dati. ReplayCoach non esegue backup cloud dei propri dati.</p>
+
+    <h2>Diritti e contatti</h2>
+    <p>Poiché lo sviluppatore non riceve né conserva video o preferenze locali, puoi normalmente gestire i tuoi dati dal dispositivo: elimina i replay, cancella i dati dell'app o revoca il permesso fotocamera. Per domande o richieste scrivi a <a href="mailto:{{PRIVACY_EMAIL}}">{{PRIVACY_EMAIL}}</a>.</p>
+
+    <h2>Minori e modifiche</h2>
+    <p>L'app non offre account, messaggistica o profilazione. Chi riprende altre persone deve rispettare le norme applicabili e ottenere le autorizzazioni necessarie. Se le pratiche sui dati cambieranno, questa pagina sarà aggiornata prima della relativa versione dell'app.</p>
+
+    <footer>© {{DEVELOPER_NAME}} · ReplayCoach</footer>
+  </main>
+</body>
+</html>

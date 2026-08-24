@@ -20,11 +20,15 @@ public final class ReplaySessionController implements ReplayPipeline.Listener {
     }
 
     public synchronized void start(Surface surface) {
+        start(surface, SessionConfig.production(0));
+    }
+
+    public synchronized void start(Surface surface, SessionConfig config) {
         if (state != SessionState.IDLE && state != SessionState.ERROR) {
             return;
         }
         transition(SessionState.STARTING);
-        pipeline.start(surface, SessionConfig.production(0), this);
+        pipeline.start(surface, config, this);
     }
 
     public synchronized void stop() {

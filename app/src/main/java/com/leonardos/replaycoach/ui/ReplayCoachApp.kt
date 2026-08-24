@@ -57,6 +57,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -115,6 +116,8 @@ data class UiNotification(
     val actionLabel: String? = null,
 )
 
+data class CameraOption(val id: String?, val label: String)
+
 @Composable
 fun ReplayCoachApp(
     destination: AppDestination,
@@ -128,6 +131,11 @@ fun ReplayCoachApp(
     onDeleteClip: (ReplayClip) -> Unit,
     onNotificationConsumed: () -> Unit,
     onNotificationAction: () -> Unit,
+    cameraOptions: List<CameraOption>,
+    selectedCameraId: String?,
+    audioEnabled: Boolean,
+    onCameraSelected: (String?) -> Unit,
+    onAudioEnabledChanged: (Boolean) -> Unit,
     liveContent: @Composable () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -165,6 +173,11 @@ fun ReplayCoachApp(
             )
             AppDestination.Settings -> SettingsScreen(
                 onNavigate = onNavigate,
+                cameraOptions = cameraOptions,
+                selectedCameraId = selectedCameraId,
+                audioEnabled = audioEnabled,
+                onCameraSelected = onCameraSelected,
+                onAudioEnabledChanged = onAudioEnabledChanged,
             )
             AppDestination.Live -> {
                 BackHandler { onNavigate(AppDestination.Home) }
@@ -493,6 +506,11 @@ private fun loadThumbnail(context: Context, clip: ReplayClip): Bitmap? = try {
 @Composable
 private fun SettingsScreen(
     onNavigate: (AppDestination) -> Unit,
+    cameraOptions: List<CameraOption>,
+    selectedCameraId: String?,
+    audioEnabled: Boolean,
+    onCameraSelected: (String?) -> Unit,
+    onAudioEnabledChanged: (Boolean) -> Unit,
 ) {
     AppScaffold(AppDestination.Settings, onNavigate, stringResource(R.string.settings)) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
@@ -503,6 +521,12 @@ private fun SettingsScreen(
                     contentPadding = PaddingValues(ReplayCoachTheme.spacing.lg),
                     verticalArrangement = Arrangement.spacedBy(ReplayCoachTheme.spacing.lg),
                 ) {
+                    item {
+                        CaptureSettings(
+                            cameraOptions, selectedCameraId, audioEnabled,
+                            onCameraSelected, onAudioEnabledChanged,
+                        )
+                    }
                     item {
                         SettingGroup("Privacy e Sicurezza", Modifier.fillMaxWidth()) {
                             Text(
@@ -518,6 +542,10 @@ private fun SettingsScreen(
                     modifier = Modifier.fillMaxSize().padding(ReplayCoachTheme.spacing.lg),
                     horizontalArrangement = Arrangement.spacedBy(ReplayCoachTheme.spacing.lg),
                 ) {
+                    CaptureSettings(
+                        cameraOptions, selectedCameraId, audioEnabled,
+                        onCameraSelected, onAudioEnabledChanged,
+                    )
                     SettingGroup("Privacy e Sicurezza", Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.privacy_message),
@@ -527,6 +555,37 @@ private fun SettingsScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CaptureSettings(
+    cameraOptions: List<CameraOption>,
+    selectedCameraId: String?,
+    audioEnabled: Boolean,
+    onCameraSelected: (String?) -> Unit,
+    onAudioEnabledChanged: (Boolean) -> Unit,
+) {
+    SettingGroup("Acquisizione", Modifier.fillMaxWidth()) {
+        Text("Fotocamera", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(8.dp))
+        cameraOptions.forEach { option ->
+            ChoiceButton(
+                label = option.label,
+                selected = option.id == selectedCameraId,
+                onClick = { onCameraSelected(option.id) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Registra audio", style = MaterialTheme.typography.titleMedium)
+                Text("Usa il microfono durante la registrazione.", color = ReplayCoachTheme.brand.mutedText)
+            }
+            Switch(checked = audioEnabled, onCheckedChange = onAudioEnabledChanged)
         }
     }
 }

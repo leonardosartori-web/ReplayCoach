@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -30,6 +32,7 @@ import com.leonardos.replaycoach.core.ClipExporter
 import com.leonardos.replaycoach.core.PipelineStats
 import com.leonardos.replaycoach.core.ReplaySessionController
 import com.leonardos.replaycoach.core.SessionState
+import com.leonardos.replaycoach.core.SessionConfig
 import com.leonardos.replaycoach.library.ReplayClip
 import com.leonardos.replaycoach.library.ReplayLibraryRepository
 import com.leonardos.replaycoach.media.H264DelayedReplayPipeline
@@ -41,6 +44,7 @@ import com.leonardos.replaycoach.ui.ReplayCoachScreen
 import com.leonardos.replaycoach.ui.ReplayDialogState
 import com.leonardos.replaycoach.ui.ReplayScreenState
 import com.leonardos.replaycoach.ui.UiNotification
+import com.leonardos.replaycoach.ui.CameraOption
 import com.leonardos.replaycoach.ui.theme.ReplayCoachBrands
 import com.leonardos.replaycoach.ui.theme.ReplayCoachTheme
 import java.util.concurrent.Executors
@@ -51,6 +55,8 @@ class MainActivity : ComponentActivity(), ReplaySessionController.Listener {
         private const val KEY_DELAY_MS = "delay_ms"
         private const val KEY_LATEST_CLIP_URI = "latest_clip_uri"
         private const val KEY_PRIVACY_NOTICE_SHOWN = "privacy_notice_shown"
+        private const val KEY_CAMERA_ID = "camera_id"
+        private const val KEY_AUDIO_ENABLED = "audio_enabled"
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -72,6 +78,9 @@ class MainActivity : ComponentActivity(), ReplaySessionController.Listener {
     private var clipsLoading by mutableStateOf(false)
     private var notification by mutableStateOf<UiNotification?>(null)
     private var recordingRemainingMs by mutableLongStateOf(0L)
+    private var selectedCameraId by mutableStateOf<String?>(null)
+    private var audioEnabled by mutableStateOf(false)
+    private var cameraOptions by mutableStateOf<List<CameraOption>>(emptyList())
 
     private var replaySurface: Surface? = null
     private var lastEncodedFrames = 0L
@@ -118,6 +127,7 @@ class MainActivity : ComponentActivity(), ReplaySessionController.Listener {
         libraryRepository = ReplayLibraryRepository(this)
         controller = ReplaySessionController(H264DelayedReplayPipeline(this), this)
         restorePreferences()
+        refreshCameraOptions()
         if (!preferences.getBoolean(KEY_PRIVACY_NOTICE_SHOWN, false)) {
             dialogState = ReplayDialogState.Privacy
         }
@@ -136,11 +146,23 @@ class MainActivity : ComponentActivity(), ReplaySessionController.Listener {
                     onDeleteClip = ::deleteClip,
                     onNotificationConsumed = { notification = null },
                     onNotificationAction = ::openLatestClip,
+                    cameraOptions = cameraOptions,
+                    selectedCameraId = selectedCameraId,
+                    audioEnabled = audioEnabled,
+                    onCameraSelected = ::selectCamera,
+                    onAudioEnabledChanged = ::updateAudioEnabled,
                     liveContent = { LiveReplayContent() },
                 )
             }
         }
         refreshClips()
+    }
+
+    private val audioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) updateAudioEnabled(true)
+        else Toast.makeText(this, "Permesso microfono non concesso", Toast.LENGTH_SHORT).show()
     }
 
     override fun onStart() {
@@ -205,6 +227,11 @@ class MainActivity : ComponentActivity(), ReplaySessionController.Listener {
             onShare = ::shareLatestClip,
             onDismissDialog = { dialogState = null },
             onConfirmPrivacy = ::confirmPrivacyNotice,
+            cameraOptions = cameraOptions,
+            selectedCameraId = selectedCameraId,
+            audioEnabled = audioEnabled,
+            onCameraSelected = ::selectCamera,
+            onAudioClick = ::toggleAudio,
             videoContent = {
                 ReplayCameraSurface(
                     keepScreenOn = sessionState == SessionState.RECORDING
@@ -274,7 +301,7 @@ class MainActivity : ComponentActivity(), ReplaySessionController.Listener {
         }
         if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             if (controller.state() == SessionState.IDLE || controller.state() == SessionState.ERROR) {
-                controller.start(surface)
+                controller.start(surface, SessionConfig.production(0, selectedCameraId, audioEnabled))
             }
         } else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
     }
@@ -428,6 +455,53 @@ class MainActivity : ComponentActivity(), ReplaySessionController.Listener {
         selectedDelayMs = preferences.getLong(KEY_DELAY_MS, 20_000L)
             .takeIf { it in setOf(10_000L, 20_000L, 30_000L, 60_000L) } ?: 20_000L
         latestClipUri = preferences.getString(KEY_LATEST_CLIP_URI, null)?.toUri()
+        selectedCameraId = preferences.getString(KEY_CAMERA_ID, null)
+        audioEnabled = preferences.getBoolean(KEY_AUDIO_ENABLED, false)
+    }
+
+    private fun selectCamera(cameraId: String?) {
+        if (selectedCameraId == cameraId) return
+        selectedCameraId = cameraId
+        preferences.edit { putString(KEY_CAMERA_ID, cameraId) }
+        if (destination == AppDestination.Live) {
+            controller.stop()
+            startPreview()
+        }
+    }
+
+    private fun updateAudioEnabled(enabled: Boolean) {
+        audioEnabled = enabled
+        preferences.edit { putBoolean(KEY_AUDIO_ENABLED, enabled) }
+    }
+
+    private fun toggleAudio() {
+        if (audioEnabled) {
+            updateAudioEnabled(false)
+        } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            updateAudioEnabled(true)
+        } else {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun refreshCameraOptions() {
+        val manager = getSystemService(CameraManager::class.java)
+        cameraOptions = runCatching {
+            manager.cameraIdList.map { id ->
+                val characteristics = manager.getCameraCharacteristics(id)
+                val label = when (characteristics.get(CameraCharacteristics.LENS_FACING)) {
+                    CameraCharacteristics.LENS_FACING_BACK -> "Posteriore"
+                    CameraCharacteristics.LENS_FACING_FRONT -> "Anteriore"
+                    CameraCharacteristics.LENS_FACING_EXTERNAL -> "Esterna / USB"
+                    else -> "Fotocamera $id"
+                }
+                CameraOption(id, "$label · $id")
+            }
+        }.getOrDefault(emptyList())
+        if (selectedCameraId != null && cameraOptions.none { it.id == selectedCameraId }) {
+            selectedCameraId = null
+            preferences.edit { remove(KEY_CAMERA_ID) }
+        }
     }
 
     private fun confirmPrivacyNotice() {

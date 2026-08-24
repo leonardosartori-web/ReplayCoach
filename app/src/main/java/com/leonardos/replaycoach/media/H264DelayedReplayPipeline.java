@@ -113,7 +113,7 @@ public final class H264DelayedReplayPipeline implements ReplayPipeline {
 
         try {
             CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
-            String cameraId = selectCamera(manager);
+            String cameraId = selectCamera(manager, config.cameraId);
             SessionConfig selected = selectVideoProfile(manager, cameraId, config.delayMs);
             activeConfig = selected;
             delayMs = 0;
@@ -409,7 +409,15 @@ public final class H264DelayedReplayPipeline implements ReplayPipeline {
         }, cameraHandler);
     }
 
-    private String selectCamera(CameraManager manager) throws CameraAccessException {
+    private String selectCamera(CameraManager manager, String requestedCameraId) throws CameraAccessException {
+        if (requestedCameraId != null) {
+            for (String id : manager.getCameraIdList()) {
+                if (requestedCameraId.equals(id)) {
+                    return id;
+                }
+            }
+            throw new IllegalStateException("La fotocamera selezionata non è più disponibile.");
+        }
         String fallback = null;
         for (String id : manager.getCameraIdList()) {
             if (fallback == null) {

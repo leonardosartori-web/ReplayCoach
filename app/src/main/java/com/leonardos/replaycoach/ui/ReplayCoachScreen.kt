@@ -32,6 +32,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface as MaterialSurface
@@ -40,6 +42,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +94,11 @@ fun ReplayCoachScreen(
     onShare: () -> Unit,
     onDismissDialog: () -> Unit,
     onConfirmPrivacy: () -> Unit,
+    cameraOptions: List<CameraOption>,
+    selectedCameraId: String?,
+    audioEnabled: Boolean,
+    onCameraSelected: (String?) -> Unit,
+    onAudioClick: () -> Unit,
     videoContent: @Composable BoxScope.() -> Unit,
 ) {
     val brand = ReplayCoachTheme.brand
@@ -112,6 +122,20 @@ fun ReplayCoachScreen(
             || state.sessionState == SessionState.BUFFERING
             || state.sessionState == SessionState.IDLE
         ) {
+            PreviewQuickControls(
+                cameraOptions = cameraOptions,
+                selectedCameraId = selectedCameraId,
+                audioEnabled = audioEnabled,
+                onCameraSelected = onCameraSelected,
+                onAudioClick = onAudioClick,
+                modifier = Modifier
+                    .align(if (portrait) Alignment.TopEnd else Alignment.CenterStart)
+                    .padding(
+                        top = if (portrait) 96.dp else 0.dp,
+                        start = if (portrait) 0.dp else spacing.lg,
+                        end = spacing.lg,
+                    ),
+            )
             if (portrait) {
                 DurationPanel(
                     selectedDurationMs = state.selectedDurationMs,
@@ -153,6 +177,40 @@ fun ReplayCoachScreen(
             onDismiss = onDismissDialog,
         )
         null -> Unit
+    }
+}
+
+@Composable
+private fun PreviewQuickControls(
+    cameraOptions: List<CameraOption>,
+    selectedCameraId: String?,
+    audioEnabled: Boolean,
+    onCameraSelected: (String?) -> Unit,
+    onAudioClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var cameraMenuOpen by remember { mutableStateOf(false) }
+    val cameraLabel = cameraOptions.firstOrNull { it.id == selectedCameraId }?.label
+        ?.substringBefore(" · ") ?: "Automatica"
+    Column(modifier, horizontalAlignment = Alignment.End) {
+        OutlinedButton(onClick = { cameraMenuOpen = true }) {
+            Text("Camera: $cameraLabel", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        DropdownMenu(expanded = cameraMenuOpen, onDismissRequest = { cameraMenuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text("Automatica") },
+                onClick = { onCameraSelected(null); cameraMenuOpen = false },
+            )
+            cameraOptions.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label) },
+                    onClick = { onCameraSelected(option.id); cameraMenuOpen = false },
+                )
+            }
+        }
+        TextButton(onClick = onAudioClick) {
+            Text(if (audioEnabled) "Audio attivo" else "Audio disattivato")
+        }
     }
 }
 
@@ -633,6 +691,11 @@ private fun ReplayCoachPreview() {
             onShare = {},
             onDismissDialog = {},
             onConfirmPrivacy = {},
+            cameraOptions = listOf(CameraOption("0", "Posteriore · 0")),
+            selectedCameraId = "0",
+            audioEnabled = false,
+            onCameraSelected = {},
+            onAudioClick = {},
             videoContent = {
                 Box(Modifier.fillMaxSize().background(Color(0xFF263744)))
             },
